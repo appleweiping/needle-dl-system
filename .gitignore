@@ -1,0 +1,38 @@
+# Virtual environments
+.venv*/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datasets (downloaded at runtime via scripts/download_data.py)
+data/
+**/data/*.gz
+*.gz
+
+# Compiled native extensions
+*.so
+*.dll
+*.pyd
+*.o
+*.obj
+build/
+
+# Large binaries / archives
+*.tar.gz
+*.zip
+*.npy
+*.npz
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

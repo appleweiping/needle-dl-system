@@ -1,0 +1,12 @@
+# Core dependencies for the needle deep-learning framework and its test suites.
+numpy>=1.23
+pytest>=7.0
+
+# Gradient checking (hw0, hw1 numerical-gradient tests)
+numdifftools>=0.9
+
+# C++ NDArray / hw0 native extension build
+pybind11>=2.10
+
+# Reference gradient checks for conv / sequence models (hw4). CPU build is fine.
+torch>=2.0
