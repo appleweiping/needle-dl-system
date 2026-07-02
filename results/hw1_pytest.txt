@@ -1,0 +1,38 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.2, pytest-9.1.1, pluggy-1.6.0 -- D:\Project\_csdiy\.venv-ml\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Project\ml-systems\needle-dl-system\hw1
+plugins: anyio-4.14.1
+collecting ... collected 29 items
+
+tests/hw1/test_autograd_hw.py::test_power_scalar_forward PASSED          [  3%]
+tests/hw1/test_autograd_hw.py::test_divide_forward PASSED                [  6%]
+tests/hw1/test_autograd_hw.py::test_divide_scalar_forward PASSED         [ 10%]
+tests/hw1/test_autograd_hw.py::test_matmul_forward PASSED                [ 13%]
+tests/hw1/test_autograd_hw.py::test_summation_forward PASSED             [ 17%]
+tests/hw1/test_autograd_hw.py::test_broadcast_to_forward PASSED          [ 20%]
+tests/hw1/test_autograd_hw.py::test_reshape_forward PASSED               [ 24%]
+tests/hw1/test_autograd_hw.py::test_negate_forward PASSED                [ 27%]
+tests/hw1/test_autograd_hw.py::test_transpose_forward PASSED             [ 31%]
+tests/hw1/test_autograd_hw.py::test_log_forward PASSED                   [ 34%]
+tests/hw1/test_autograd_hw.py::test_exp_forward PASSED                   [ 37%]
+tests/hw1/test_autograd_hw.py::test_ewisepow_forward PASSED              [ 41%]
+tests/hw1/test_autograd_hw.py::test_power_scalar_backward PASSED         [ 44%]
+tests/hw1/test_autograd_hw.py::test_divide_backward PASSED               [ 48%]
+tests/hw1/test_autograd_hw.py::test_divide_scalar_backward PASSED        [ 51%]
+tests/hw1/test_autograd_hw.py::test_matmul_simple_backward PASSED        [ 55%]
+tests/hw1/test_autograd_hw.py::test_matmul_batched_backward PASSED       [ 58%]
+tests/hw1/test_autograd_hw.py::test_reshape_backward PASSED              [ 62%]
+tests/hw1/test_autograd_hw.py::test_negate_backward PASSED               [ 65%]
+tests/hw1/test_autograd_hw.py::test_transpose_backward PASSED            [ 68%]
+tests/hw1/test_autograd_hw.py::test_broadcast_to_backward PASSED         [ 72%]
+tests/hw1/test_autograd_hw.py::test_summation_backward PASSED            [ 75%]
+tests/hw1/test_autograd_hw.py::test_log_backward PASSED                  [ 79%]
+tests/hw1/test_autograd_hw.py::test_exp_backward PASSED                  [ 82%]
+tests/hw1/test_autograd_hw.py::test_ewisepow_backward PASSED             [ 86%]
+tests/hw1/test_autograd_hw.py::test_topo_sort PASSED                     [ 89%]
+tests/hw1/test_autograd_hw.py::test_compute_gradient PASSED              [ 93%]
+tests/hw1/test_autograd_hw.py::test_softmax_loss_ndl PASSED              [ 96%]
+tests/hw1/test_autograd_hw.py::test_nn_epoch_ndl PASSED                  [100%]
+
+============================= 29 passed in 11.52s =============================

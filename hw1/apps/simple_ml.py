@@ -33,7 +33,14 @@ def parse_mnist(image_filename, label_filename):
                 for MNIST will contain the values 0-9.
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    with gzip.open(image_filename, "rb") as f:
+        magic, num, rows, cols = struct.unpack(">IIII", f.read(16))
+        X = np.frombuffer(f.read(num * rows * cols), dtype=np.uint8)
+        X = X.reshape(num, rows * cols).astype(np.float32) / 255.0
+    with gzip.open(label_filename, "rb") as f:
+        magic, num = struct.unpack(">II", f.read(8))
+        y = np.frombuffer(f.read(num), dtype=np.uint8)
+    return X, y
     ### END YOUR SOLUTION
 
 
@@ -54,7 +61,12 @@ def softmax_loss(Z, y_one_hot):
         Average softmax loss over the sample. (ndl.Tensor[np.float32])
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    batch_size = Z.shape[0]
+    # log-sum-exp over classes, computed with needle ops so grads flow.
+    log_sum_exp = ndl.log(ndl.summation(ndl.exp(Z), axes=(1,)))
+    # logit of the true class, selected via the one-hot mask.
+    true_logits = ndl.summation(Z * y_one_hot, axes=(1,))
+    return ndl.summation(log_sum_exp - true_logits) / batch_size
     ### END YOUR SOLUTION
 
 
@@ -83,7 +95,27 @@ def nn_epoch(X, y, W1, W2, lr=0.1, batch=100):
     """
 
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    num_examples = X.shape[0]
+    num_classes = W2.shape[1]
+    for start in range(0, num_examples, batch):
+        X_b = ndl.Tensor(X[start:start + batch])
+        y_b = y[start:start + batch]
+        # One-hot the labels for this minibatch.
+        y_one_hot = np.zeros((X_b.shape[0], num_classes), dtype=np.float32)
+        y_one_hot[np.arange(X_b.shape[0]), y_b] = 1.0
+        y_b_tensor = ndl.Tensor(y_one_hot)
+
+        # Forward: logits = ReLU(X W1) W2, then softmax cross-entropy loss.
+        Z = ndl.relu(X_b @ W1) @ W2
+        loss = softmax_loss(Z, y_b_tensor)
+
+        # Backward: populate .grad on W1, W2.
+        loss.backward()
+
+        # SGD update; detach so the updated weights start a fresh graph.
+        W1 = ndl.Tensor(W1.numpy() - lr * W1.grad.numpy())
+        W2 = ndl.Tensor(W2.numpy() - lr * W2.grad.numpy())
+    return W1, W2
     ### END YOUR SOLUTION
 
 
