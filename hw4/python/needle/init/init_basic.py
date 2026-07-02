@@ -19,12 +19,14 @@ def randn(*shape, mean=0.0, std=1.0, device=None, dtype="float32", requires_grad
 
 
 
-
 def constant(*shape, c=1.0, device=None, dtype="float32", requires_grad=False):
     """Generate constant Tensor"""
     device = ndl.cpu() if device is None else device
-    array = device.full(shape, c, dtype=dtype)
+    # The NDArray backend device exposes `full` (fill with a value) rather than
+    # a bare `ones`; this works for both the numpy and native CPU backends.
+    array = device.full(tuple(shape), c, dtype=dtype)
     return ndl.Tensor(array, device=device, dtype=dtype, requires_grad=requires_grad)
+
 
 def ones(*shape, device=None, dtype="float32", requires_grad=False):
     """Generate all-ones Tensor"""

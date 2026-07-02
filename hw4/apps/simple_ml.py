@@ -37,7 +37,14 @@ def parse_mnist(image_filename, label_filename):
                 for MNIST will contain the values 0-9.
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    with gzip.open(image_filename, "rb") as f:
+        magic, num, rows, cols = struct.unpack(">IIII", f.read(16))
+        X = np.frombuffer(f.read(num * rows * cols), dtype=np.uint8)
+        X = X.reshape(num, rows * cols).astype(np.float32) / 255.0
+    with gzip.open(label_filename, "rb") as f:
+        magic, num = struct.unpack(">II", f.read(8))
+        y = np.frombuffer(f.read(num), dtype=np.uint8)
+    return X, y
     ### END YOUR SOLUTION
 
 
@@ -58,7 +65,10 @@ def softmax_loss(Z, y_one_hot):
         Average softmax loss over the sample. (ndl.Tensor[np.float32])
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    batch_size = Z.shape[0]
+    log_sum_exp = ndl.log(ndl.summation(ndl.exp(Z), axes=(1,)))
+    true_logits = ndl.summation(Z * y_one_hot, axes=(1,))
+    return ndl.summation(log_sum_exp - true_logits) / batch_size
     ### END YOUR SOLUTION
 
 
@@ -87,7 +97,20 @@ def nn_epoch(X, y, W1, W2, lr=0.1, batch=100):
     """
 
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    num_examples = X.shape[0]
+    num_classes = W2.shape[1]
+    for start in range(0, num_examples, batch):
+        X_b = ndl.Tensor(X[start:start + batch])
+        y_b = y[start:start + batch]
+        y_one_hot = np.zeros((X_b.shape[0], num_classes), dtype=np.float32)
+        y_one_hot[np.arange(X_b.shape[0]), y_b] = 1.0
+        y_b_tensor = ndl.Tensor(y_one_hot)
+        Z = ndl.relu(X_b @ W1) @ W2
+        loss = softmax_loss(Z, y_b_tensor)
+        loss.backward()
+        W1 = ndl.Tensor(W1.numpy() - lr * W1.grad.numpy())
+        W2 = ndl.Tensor(W2.numpy() - lr * W2.grad.numpy())
+    return W1, W2
     ### END YOUR SOLUTION
 
 ### CIFAR-10 training ###
@@ -110,7 +133,25 @@ def epoch_general_cifar10(dataloader, model, loss_fn=nn.SoftmaxLoss(), opt=None)
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    if opt is None:
+        model.eval()
+    else:
+        model.train()
+    total_loss, total_correct, total = 0.0, 0, 0
+    for batch in dataloader:
+        X, y = batch[0], batch[1]
+        logits = model(X)
+        loss = loss_fn(logits, y)
+        if opt is not None:
+            opt.reset_grad()
+            loss.backward()
+            opt.step()
+        n = X.shape[0]
+        preds = np.argmax(logits.numpy(), axis=1)
+        total_correct += int(np.sum(preds == y.numpy()))
+        total_loss += float(loss.numpy()) * n
+        total += n
+    return total_correct / total, total_loss / total
     ### END YOUR SOLUTION
 
 
@@ -134,7 +175,12 @@ def train_cifar10(model, dataloader, n_epochs=1, optimizer=ndl.optim.Adam,
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    opt = optimizer(model.parameters(), lr=lr, weight_decay=weight_decay)
+    loss = loss_fn()
+    acc, avg_loss = 0.0, 0.0
+    for _ in range(n_epochs):
+        acc, avg_loss = epoch_general_cifar10(dataloader, model, loss_fn=loss, opt=opt)
+    return acc, avg_loss
     ### END YOUR SOLUTION
 
 
@@ -153,7 +199,9 @@ def evaluate_cifar10(model, dataloader, loss_fn=nn.SoftmaxLoss):
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    model.eval()
+    loss = loss_fn()
+    return epoch_general_cifar10(dataloader, model, loss_fn=loss, opt=None)
     ### END YOUR SOLUTION
 
 
@@ -180,7 +228,29 @@ def epoch_general_ptb(data, model, seq_len=40, loss_fn=nn.SoftmaxLoss(), opt=Non
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    from needle.data.datasets.ptb_dataset import get_batch
+    if opt is None:
+        model.eval()
+    else:
+        model.train()
+    nbatch = data.shape[0]
+    total_loss, total_correct, total = 0.0, 0, 0
+    for i in range(0, nbatch - 1, seq_len):
+        X, target = get_batch(data, i, seq_len, device=device, dtype=dtype)
+        logits, _ = model(X)
+        loss = loss_fn(logits, target)
+        if opt is not None:
+            opt.reset_grad()
+            loss.backward()
+            if clip is not None:
+                opt.clip_grad_norm(max_norm=clip)
+            opt.step()
+        n = target.shape[0]
+        preds = np.argmax(logits.numpy(), axis=1)
+        total_correct += int(np.sum(preds == target.numpy()))
+        total_loss += float(loss.numpy()) * n
+        total += n
+    return total_correct / total, total_loss / total
     ### END YOUR SOLUTION
 
 
@@ -207,7 +277,15 @@ def train_ptb(model, data, seq_len=40, n_epochs=1, optimizer=ndl.optim.SGD,
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    opt = optimizer(model.parameters(), lr=lr, weight_decay=weight_decay)
+    loss = loss_fn()
+    acc, avg_loss = 0.0, 0.0
+    for _ in range(n_epochs):
+        acc, avg_loss = epoch_general_ptb(
+            data, model, seq_len=seq_len, loss_fn=loss, opt=opt,
+            clip=clip, device=device, dtype=dtype,
+        )
+    return acc, avg_loss
     ### END YOUR SOLUTION
 
 def evaluate_ptb(model, data, seq_len=40, loss_fn=nn.SoftmaxLoss,
@@ -227,7 +305,12 @@ def evaluate_ptb(model, data, seq_len=40, loss_fn=nn.SoftmaxLoss,
     """
     np.random.seed(4)
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    model.eval()
+    loss = loss_fn()
+    return epoch_general_ptb(
+        data, model, seq_len=seq_len, loss_fn=loss, opt=None,
+        device=device, dtype=dtype,
+    )
     ### END YOUR SOLUTION
 
 ### CODE BELOW IS FOR ILLUSTRATION, YOU DO NOT NEED TO EDIT

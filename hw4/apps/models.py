@@ -7,16 +7,47 @@ import numpy as np
 np.random.seed(0)
 
 
+def ConvBN(in_channels, out_channels, kernel_size, stride, device=None, dtype="float32"):
+    """Conv -> BatchNorm2d -> ReLU building block."""
+    return nn.Sequential(
+        nn.Conv(in_channels, out_channels, kernel_size, stride=stride,
+                device=device, dtype=dtype),
+        nn.BatchNorm2d(out_channels, device=device, dtype=dtype),
+        nn.ReLU(),
+    )
+
+
 class ResNet9(ndl.nn.Module):
     def __init__(self, device=None, dtype="float32"):
         super().__init__()
         ### BEGIN YOUR SOLUTION ###
-        raise NotImplementedError() ###
+        self.model = nn.Sequential(
+            ConvBN(3, 16, 7, 4, device=device, dtype=dtype),
+            ConvBN(16, 32, 3, 2, device=device, dtype=dtype),
+            nn.Residual(
+                nn.Sequential(
+                    ConvBN(32, 32, 3, 1, device=device, dtype=dtype),
+                    ConvBN(32, 32, 3, 1, device=device, dtype=dtype),
+                )
+            ),
+            ConvBN(32, 64, 3, 2, device=device, dtype=dtype),
+            ConvBN(64, 128, 3, 2, device=device, dtype=dtype),
+            nn.Residual(
+                nn.Sequential(
+                    ConvBN(128, 128, 3, 1, device=device, dtype=dtype),
+                    ConvBN(128, 128, 3, 1, device=device, dtype=dtype),
+                )
+            ),
+            nn.Flatten(),
+            nn.Linear(128, 128, device=device, dtype=dtype),
+            nn.ReLU(),
+            nn.Linear(128, 10, device=device, dtype=dtype),
+        )
         ### END YOUR SOLUTION
 
     def forward(self, x):
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        return self.model(x)
         ### END YOUR SOLUTION
 
 
@@ -35,7 +66,20 @@ class LanguageModel(nn.Module):
         """
         super(LanguageModel, self).__init__()
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        self.embedding_size = embedding_size
+        self.hidden_size = hidden_size
+        self.num_layers = num_layers
+        self.seq_model = seq_model
+        self.device = device
+        self.dtype = dtype
+        self.embedding = nn.Embedding(output_size, embedding_size, device=device, dtype=dtype)
+        if seq_model == "rnn":
+            self.model = nn.RNN(embedding_size, hidden_size, num_layers,
+                                device=device, dtype=dtype)
+        else:
+            self.model = nn.LSTM(embedding_size, hidden_size, num_layers,
+                                 device=device, dtype=dtype)
+        self.linear = nn.Linear(hidden_size, output_size, device=device, dtype=dtype)
         ### END YOUR SOLUTION
 
     def forward(self, x, h=None):
@@ -52,7 +96,12 @@ class LanguageModel(nn.Module):
             else h is tuple of (h0, c0), each of shape (num_layers, bs, hidden_size)
         """
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        seq_len, bs = x.shape
+        emb = self.embedding(x)                       # (seq_len, bs, embedding_size)
+        out, h_out = self.model(emb, h)               # (seq_len, bs, hidden_size)
+        out = ndl.ops.reshape(out, (seq_len * bs, self.hidden_size))
+        out = self.linear(out)                        # (seq_len*bs, output_size)
+        return out, h_out
         ### END YOUR SOLUTION
 
 

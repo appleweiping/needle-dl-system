@@ -262,7 +262,11 @@ class NDArray:
         """
 
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        if prod(self.shape) != prod(new_shape):
+            raise ValueError("reshape: total size must be unchanged")
+        if not self.is_compact():
+            raise ValueError("reshape requires a compact array")
+        return self.as_strided(new_shape, NDArray.compact_strides(new_shape))
         ### END YOUR SOLUTION
 
     def permute(self, new_axes: tuple[int, ...]) -> "NDArray":
@@ -287,7 +291,9 @@ class NDArray:
         """
 
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        new_shape = tuple(self.shape[i] for i in new_axes)
+        new_strides = tuple(self.strides[i] for i in new_axes)
+        return self.as_strided(new_shape, new_strides)
         ### END YOUR SOLUTION
 
     def broadcast_to(self, new_shape: tuple[int, ...]) -> "NDArray":
@@ -311,7 +317,19 @@ class NDArray:
         """
 
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        assert len(new_shape) == len(self.shape), "broadcast_to: rank must match"
+        new_strides = []
+        for i, (s_old, s_new) in enumerate(zip(self.shape, new_shape)):
+            if s_old == s_new:
+                new_strides.append(self.strides[i])
+            elif s_old == 1:
+                # Broadcast dimension: stride 0 so every index maps to element 0.
+                new_strides.append(0)
+            else:
+                raise AssertionError(
+                    f"cannot broadcast dim {i}: {s_old} -> {s_new}"
+                )
+        return self.as_strided(tuple(new_shape), tuple(new_strides))
         ### END YOUR SOLUTION]
 
     ### Get and set elements
@@ -378,7 +396,21 @@ class NDArray:
         assert len(slices) == self.ndim, "Need indexes equal to number of dimensions"
 
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        new_shape = []
+        new_strides = []
+        new_offset = self._offset
+        for dim, sl in enumerate(slices):
+            length = (sl.stop - sl.start + sl.step - 1) // sl.step
+            new_shape.append(length)
+            new_strides.append(self._strides[dim] * sl.step)
+            new_offset += sl.start * self._strides[dim]
+        return NDArray.make(
+            tuple(new_shape),
+            strides=tuple(new_strides),
+            device=self._device,
+            handle=self._handle,
+            offset=new_offset,
+        )
         ### END YOUR SOLUTION
 
     def __setitem__(self, idxs: int | slice | tuple[int | slice, ...], other: Union["NDArray", float]) -> None:
@@ -593,7 +625,14 @@ class NDArray:
         Note: compact() before returning.
         """
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        # Reverse the given axes. The native backend has no negative-stride
+        # support, so materialize through numpy and copy back (correct & simple).
+        if axes is None:
+            axes = tuple(range(self.ndim))
+        elif isinstance(axes, int):
+            axes = (axes,)
+        flipped = np.flip(self.numpy(), axis=axes).copy()
+        return NDArray(flipped, device=self.device)
         ### END YOUR SOLUTION
 
     def pad(self, axes: tuple[tuple[int, int], ...]) -> "NDArray":
@@ -603,7 +642,12 @@ class NDArray:
         axes = ( (0, 0), (1, 1), (0, 0)) pads the middle axis with a 0 on the left and right side.
         """
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        # Zero-pad by allocating a larger array and writing the interior slice.
+        new_shape = tuple(s + l + r for s, (l, r) in zip(self.shape, axes))
+        out = self.device.full(new_shape, 0.0)
+        interior = tuple(slice(l, l + s) for s, (l, r) in zip(self.shape, axes))
+        out[interior] = self.compact()
+        return out
         ### END YOUR SOLUTION
 
 def array(a: Any, dtype: str = "float32", device: BackendDevice | None = None) -> NDArray:
