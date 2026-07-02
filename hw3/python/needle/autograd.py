@@ -17,7 +17,10 @@ TENSOR_COUNTER = 0
 import numpy as array_api
 NDArray = numpy.ndarray
 
-from .backend_selection import array_api, NDArray
+# Switch to the selected backend (numpy or the needle NDArray). This also
+# rebinds Device/cpu/all_devices so Tensors default to the backend's own
+# device, not the legacy numpy CPUDevice imported above.
+from .backend_selection import array_api, NDArray, Device, cpu, all_devices
 
 class Op:
     """Operator definition."""
@@ -381,7 +384,14 @@ def compute_gradient_of_variables(output_tensor, out_grad):
     reverse_topo_order = list(reversed(find_topo_sort([output_tensor])))
 
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    for node in reverse_topo_order:
+        adjoint = sum_node_list(node_to_output_grads_list[node])
+        node.grad = adjoint
+        if node.op is None:
+            continue
+        input_grads = node.op.gradient_as_tuple(adjoint, node)
+        for in_node, in_grad in zip(node.inputs, input_grads):
+            node_to_output_grads_list.setdefault(in_node, []).append(in_grad)
     ### END YOUR SOLUTION
 
 
@@ -394,14 +404,23 @@ def find_topo_sort(node_list: List[Value]) -> List[Value]:
     sort.
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    visited = set()
+    topo_order = []
+    for node in node_list:
+        topo_sort_dfs(node, visited, topo_order)
+    return topo_order
     ### END YOUR SOLUTION
 
 
 def topo_sort_dfs(node, visited, topo_order):
     """Post-order DFS"""
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    if node in visited:
+        return
+    visited.add(node)
+    for in_node in node.inputs:
+        topo_sort_dfs(in_node, visited, topo_order)
+    topo_order.append(node)
     ### END YOUR SOLUTION
 
 
