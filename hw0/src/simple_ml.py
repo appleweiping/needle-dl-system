@@ -20,7 +20,7 @@ def add(x, y):
         Sum of x + y
     """
     ### BEGIN YOUR CODE
-    pass
+    return x + y
     ### END YOUR CODE
 
 
@@ -48,7 +48,20 @@ def parse_mnist(image_filename, label_filename):
                 for MNIST will contain the values 0-9.
     """
     ### BEGIN YOUR CODE
-    pass
+    with gzip.open(image_filename, "rb") as f:
+        magic, num, rows, cols = struct.unpack(">IIII", f.read(16))
+        assert magic == 2051, "invalid MNIST image file magic number"
+        buf = f.read(num * rows * cols)
+        X = np.frombuffer(buf, dtype=np.uint8).astype(np.float32)
+        X = X.reshape(num, rows * cols)
+        X /= 255.0
+
+    with gzip.open(label_filename, "rb") as f:
+        magic, num = struct.unpack(">II", f.read(8))
+        assert magic == 2049, "invalid MNIST label file magic number"
+        y = np.frombuffer(f.read(num), dtype=np.uint8)
+
+    return X, y
     ### END YOUR CODE
 
 
@@ -68,7 +81,10 @@ def softmax_loss(Z, y):
         Average softmax loss over the sample.
     """
     ### BEGIN YOUR CODE
-    pass
+    # log-sum-exp of logits minus the logit of the true class, averaged.
+    log_sum_exp = np.log(np.sum(np.exp(Z), axis=1))
+    true_class_logit = Z[np.arange(Z.shape[0]), y]
+    return np.mean(log_sum_exp - true_class_logit)
     ### END YOUR CODE
 
 
@@ -91,7 +107,22 @@ def softmax_regression_epoch(X, y, theta, lr = 0.1, batch=100):
         None
     """
     ### BEGIN YOUR CODE
-    pass
+    num_examples = X.shape[0]
+    num_classes = theta.shape[1]
+    for start in range(0, num_examples, batch):
+        X_b = X[start:start + batch]
+        y_b = y[start:start + batch]
+        # Softmax probabilities.
+        logits = X_b @ theta
+        logits -= logits.max(axis=1, keepdims=True)  # numerical stability
+        Z = np.exp(logits)
+        Z /= Z.sum(axis=1, keepdims=True)
+        # One-hot of the true labels.
+        Iy = np.zeros_like(Z)
+        Iy[np.arange(X_b.shape[0]), y_b] = 1.0
+        # Gradient of the average cross-entropy w.r.t. theta.
+        grad = X_b.T @ (Z - Iy) / X_b.shape[0]
+        theta -= lr * grad
     ### END YOUR CODE
 
 
@@ -118,7 +149,31 @@ def nn_epoch(X, y, W1, W2, lr = 0.1, batch=100):
         None
     """
     ### BEGIN YOUR CODE
-    pass
+    num_examples = X.shape[0]
+    for start in range(0, num_examples, batch):
+        X_b = X[start:start + batch]
+        y_b = y[start:start + batch]
+        m = X_b.shape[0]
+
+        # Forward pass.
+        Z1 = np.maximum(X_b @ W1, 0)          # ReLU(X W1), shape (m, hidden)
+        logits = Z1 @ W2                      # shape (m, num_classes)
+        logits -= logits.max(axis=1, keepdims=True)
+        S = np.exp(logits)
+        S /= S.sum(axis=1, keepdims=True)     # softmax probs
+
+        # One-hot labels.
+        Iy = np.zeros_like(S)
+        Iy[np.arange(m), y_b] = 1.0
+
+        # Backward pass.
+        G2 = (S - Iy)                         # dL/dlogits, shape (m, k)
+        G1 = (Z1 > 0) * (G2 @ W2.T)           # backprop through ReLU
+        grad_W1 = X_b.T @ G1 / m
+        grad_W2 = Z1.T @ G2 / m
+
+        W1 -= lr * grad_W1
+        W2 -= lr * grad_W2
     ### END YOUR CODE
 
 

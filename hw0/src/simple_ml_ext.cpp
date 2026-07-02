@@ -33,7 +33,58 @@ void softmax_regression_epoch_cpp(const float *X, const unsigned char *y,
      */
 
     /// BEGIN YOUR CODE
+    // Temporary buffers reused across minibatches.
+    float *logits = new float[batch * k];   // softmax probabilities for a batch
+    float *grad = new float[n * k];         // gradient accumulator for theta
 
+    for (size_t start = 0; start < m; start += batch) {
+        size_t cur = std::min(batch, m - start);  // handle a ragged last batch
+        const float *Xb = X + start * n;
+        const unsigned char *yb = y + start;
+
+        // logits = Xb @ theta, then row-wise softmax.
+        for (size_t i = 0; i < cur; i++) {
+            float row_max = -1e30f;
+            for (size_t j = 0; j < k; j++) {
+                float s = 0.0f;
+                for (size_t l = 0; l < n; l++) {
+                    s += Xb[i * n + l] * theta[l * k + j];
+                }
+                logits[i * k + j] = s;
+                if (s > row_max) row_max = s;
+            }
+            float denom = 0.0f;
+            for (size_t j = 0; j < k; j++) {
+                float e = std::exp(logits[i * k + j] - row_max);
+                logits[i * k + j] = e;
+                denom += e;
+            }
+            for (size_t j = 0; j < k; j++) {
+                logits[i * k + j] /= denom;
+            }
+            // Subtract the one-hot label -> (softmax - I_y).
+            logits[i * k + yb[i]] -= 1.0f;
+        }
+
+        // grad = Xb^T @ (softmax - I_y) / cur.
+        for (size_t l = 0; l < n; l++) {
+            for (size_t j = 0; j < k; j++) {
+                float s = 0.0f;
+                for (size_t i = 0; i < cur; i++) {
+                    s += Xb[i * n + l] * logits[i * k + j];
+                }
+                grad[l * k + j] = s / static_cast<float>(cur);
+            }
+        }
+
+        // SGD step: theta -= lr * grad.
+        for (size_t idx = 0; idx < n * k; idx++) {
+            theta[idx] -= lr * grad[idx];
+        }
+    }
+
+    delete[] logits;
+    delete[] grad;
     /// END YOUR CODE
 }
 

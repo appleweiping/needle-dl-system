@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.2, pytest-9.1.1, pluggy-1.6.0 -- D:\Project\_csdiy\.venv-ml\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Project\ml-systems\needle-dl-system\hw0
+plugins: anyio-4.14.1
+collecting ... collected 6 items
+
+tests/test_simple_ml.py::test_add PASSED                                 [ 16%]
+tests/test_simple_ml.py::test_parse_mnist PASSED                         [ 33%]
+tests/test_simple_ml.py::test_softmax_loss PASSED                        [ 50%]
+tests/test_simple_ml.py::test_softmax_regression_epoch PASSED            [ 66%]
+tests/test_simple_ml.py::test_nn_epoch PASSED                            [ 83%]
+tests/test_simple_ml.py::test_softmax_regression_epoch_cpp PASSED        [100%]
+
+============================== 6 passed in 8.24s ==============================
