@@ -86,26 +86,45 @@ class Linear(Module):
         self.out_features = out_features
 
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        self.weight = Parameter(
+            init.kaiming_uniform(in_features, out_features, device=device, dtype=dtype),
+            device=device, dtype=dtype,
+        )
+        if bias:
+            # Kaiming-uniform bias of shape (out_features,), stored as (1, out).
+            b = init.kaiming_uniform(out_features, 1, device=device, dtype=dtype)
+            self.bias = Parameter(
+                ops.reshape(b, (1, out_features)), device=device, dtype=dtype
+            )
+        else:
+            self.bias = None
         ### END YOUR SOLUTION
 
     def forward(self, X: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        out = X @ self.weight
+        if self.bias is not None:
+            out = out + ops.broadcast_to(self.bias, out.shape)
+        return out
         ### END YOUR SOLUTION
 
 
 class Flatten(Module):
     def forward(self, X: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        # Flatten everything except the batch dimension.
+        batch = X.shape[0]
+        rest = 1
+        for d in X.shape[1:]:
+            rest *= d
+        return ops.reshape(X, (batch, rest))
         ### END YOUR SOLUTION
 
 
 class ReLU(Module):
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        return ops.relu(x)
         ### END YOUR SOLUTION
 
 class Sequential(Module):
@@ -115,14 +134,21 @@ class Sequential(Module):
 
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        for module in self.modules:
+            x = module(x)
+        return x
         ### END YOUR SOLUTION
 
 
 class SoftmaxLoss(Module):
     def forward(self, logits: Tensor, y: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        batch_size, num_classes = logits.shape
+        # log-sum-exp of logits, minus the true-class logit, averaged.
+        log_sum_exp = ops.logsumexp(logits, axes=(1,))
+        y_one_hot = init.one_hot(num_classes, y, device=logits.device)
+        true_logits = ops.summation(logits * y_one_hot, axes=(1,))
+        return ops.summation(log_sum_exp - true_logits) / batch_size
         ### END YOUR SOLUTION
 
 
@@ -133,12 +159,38 @@ class BatchNorm1d(Module):
         self.eps = eps
         self.momentum = momentum
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        self.weight = Parameter(init.ones(dim, device=device, dtype=dtype))
+        self.bias = Parameter(init.zeros(dim, device=device, dtype=dtype))
+        # Running statistics (not parameters, not tracked by autodiff).
+        self.running_mean = init.zeros(dim, device=device, dtype=dtype)
+        self.running_var = init.ones(dim, device=device, dtype=dtype)
         ### END YOUR SOLUTION
 
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        batch_size, dim = x.shape
+        w = ops.broadcast_to(ops.reshape(self.weight, (1, dim)), x.shape)
+        b = ops.broadcast_to(ops.reshape(self.bias, (1, dim)), x.shape)
+        if self.training:
+            # Batch statistics over the batch dimension.
+            mean = ops.summation(x, axes=(0,)) / batch_size
+            mean_b = ops.broadcast_to(ops.reshape(mean, (1, dim)), x.shape)
+            var = ops.summation((x - mean_b) ** 2, axes=(0,)) / batch_size
+            var_b = ops.broadcast_to(ops.reshape(var, (1, dim)), x.shape)
+            # Update running stats (detach from the graph).
+            self.running_mean = (
+                (1 - self.momentum) * self.running_mean + self.momentum * mean.data
+            )
+            self.running_var = (
+                (1 - self.momentum) * self.running_var + self.momentum * var.data
+            )
+            norm = (x - mean_b) / ((var_b + self.eps) ** 0.5)
+        else:
+            # Use running statistics at eval time.
+            mean_b = ops.broadcast_to(ops.reshape(self.running_mean, (1, dim)), x.shape)
+            var_b = ops.broadcast_to(ops.reshape(self.running_var, (1, dim)), x.shape)
+            norm = (x - mean_b) / ((var_b + self.eps) ** 0.5)
+        return w * norm + b
         ### END YOUR SOLUTION
 
 
@@ -149,12 +201,22 @@ class LayerNorm1d(Module):
         self.dim = dim
         self.eps = eps
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        self.weight = Parameter(init.ones(dim, device=device, dtype=dtype))
+        self.bias = Parameter(init.zeros(dim, device=device, dtype=dtype))
         ### END YOUR SOLUTION
 
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        batch_size, dim = x.shape
+        # Normalize over the feature dimension for each row.
+        mean = ops.summation(x, axes=(1,)) / dim
+        mean = ops.broadcast_to(ops.reshape(mean, (batch_size, 1)), x.shape)
+        var = ops.summation((x - mean) ** 2, axes=(1,)) / dim
+        var = ops.broadcast_to(ops.reshape(var, (batch_size, 1)), x.shape)
+        norm = (x - mean) / ((var + self.eps) ** 0.5)
+        w = ops.broadcast_to(ops.reshape(self.weight, (1, dim)), x.shape)
+        b = ops.broadcast_to(ops.reshape(self.bias, (1, dim)), x.shape)
+        return w * norm + b
         ### END YOUR SOLUTION
 
 
@@ -165,7 +227,11 @@ class Dropout(Module):
 
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        if self.training:
+            # Inverted dropout: mask then rescale by 1/(1-p).
+            mask = init.randb(*x.shape, p=1 - self.p, device=x.device)
+            return x * mask / (1 - self.p)
+        return x
         ### END YOUR SOLUTION
 
 
@@ -176,5 +242,5 @@ class Residual(Module):
 
     def forward(self, x: Tensor) -> Tensor:
         ### BEGIN YOUR SOLUTION
-        raise NotImplementedError()
+        return self.fn(x) + x
         ### END YOUR SOLUTION
