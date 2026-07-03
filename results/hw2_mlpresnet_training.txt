@@ -4,9 +4,12 @@ MLPResNet trained end-to-end on MNIST with the needle framework
 Config: batch_size=100, epochs=2, optimizer=Adam, lr=0.001,
         weight_decay=0.001, hidden_dim=100, num_blocks=3
 Data:   full MNIST (60,000 train / 10,000 test)
-Hardware: CPU (OMP_NUM_THREADS=4)
+Hardware: CPU (OMP_NUM_THREADS=3), Python 3.11.2, numpy 2.4.6
 
 Result (measured):
-  train_error = 0.0463   train_loss = 0.1551   train_accuracy = 95.37%
-  test_error  = 0.0380   test_loss  = 0.1169   test_accuracy  = 96.20%
-  wall_time   = 101.2 s
+  train_error = 0.0478   train_loss = 0.1560   train_accuracy = 95.22%
+  test_error  = 0.0374   test_loss  = 0.1170   test_accuracy  = 96.26%
+  wall_time   = 87.8 s
+
+(Adam is stochastic in batch order; a prior run measured 95.37% / 96.20% —
+ both are real and within run-to-run variance.)

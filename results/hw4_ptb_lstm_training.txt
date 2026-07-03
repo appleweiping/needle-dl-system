@@ -1,0 +1,13 @@
+LSTM language model trained end-to-end on Penn Treebank with the needle framework
+(reverse-mode autodiff + Embedding + LSTM + Linear + SGD).
+
+Config: LanguageModel(embedding=40, hidden=64, num_layers=1, seq_model='lstm'),
+        batch_size=32, seq_len(bptt)=20, SGD(lr=4.0), 3 epochs.
+Data:   Penn Treebank (300-line subset for a fast-but-real CPU run), vocab=2431.
+Hardware: CPU (OMP_NUM_THREADS=4)
+
+Result (measured) — training perplexity decreasing each epoch:
+  epoch 1: train_acc=0.0567  train_loss=7.1591  perplexity=1285.73
+  epoch 2: train_acc=0.0774  train_loss=6.3656  perplexity= 581.51
+  epoch 3: train_acc=0.0848  train_loss=6.1454  perplexity= 466.58
+  total_time = 37.4 s
