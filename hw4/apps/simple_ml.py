@@ -149,7 +149,7 @@ def epoch_general_cifar10(dataloader, model, loss_fn=nn.SoftmaxLoss(), opt=None)
         n = X.shape[0]
         preds = np.argmax(logits.numpy(), axis=1)
         total_correct += int(np.sum(preds == y.numpy()))
-        total_loss += float(loss.numpy()) * n
+        total_loss += float(np.array(loss.numpy()).reshape(-1)[0]) * n
         total += n
     return total_correct / total, total_loss / total
     ### END YOUR SOLUTION
@@ -248,7 +248,7 @@ def epoch_general_ptb(data, model, seq_len=40, loss_fn=nn.SoftmaxLoss(), opt=Non
         n = target.shape[0]
         preds = np.argmax(logits.numpy(), axis=1)
         total_correct += int(np.sum(preds == target.numpy()))
-        total_loss += float(loss.numpy()) * n
+        total_loss += float(np.array(loss.numpy()).reshape(-1)[0]) * n
         total += n
     return total_correct / total, total_loss / total
     ### END YOUR SOLUTION

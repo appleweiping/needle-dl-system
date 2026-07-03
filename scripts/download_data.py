@@ -80,6 +80,13 @@ def download_ptb():
     base = "https://raw.githubusercontent.com/wojzaremba/lstm/master/data/"
     for split in ("ptb.train.txt", "ptb.valid.txt", "ptb.test.txt"):
         _fetch(base + split, os.path.join(ptb, split))
+    # needle's Corpus expects train.txt / valid.txt / test.txt.
+    for src, dst in (("ptb.train.txt", "train.txt"),
+                     ("ptb.valid.txt", "valid.txt"),
+                     ("ptb.test.txt", "test.txt")):
+        s, d = os.path.join(ptb, src), os.path.join(ptb, dst)
+        if os.path.exists(s) and not os.path.exists(d):
+            shutil.copy(s, d)
     print("  PTB ready.")
 
 
